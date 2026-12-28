@@ -2285,9 +2285,38 @@ function sweets(ctx){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const received=[];
  const badges=new Map();
- let order,round=0,pending=0,closed=false,transition=false,timer;
+ const duration=10000;
+ let order,round=0,pending=0,closed=false,transition=true,timer,deadline,clock;
+ const label=()=>'Заказ '+(round+1)+' из '+total;
  const remaining=()=>order.need.reduce((s,n)=>s+n,0);
  const count=()=>received.length+' из '+(received.length+remaining());
+ function promptOrder(retry){
+  board.inert=true;
+  ticket.style.display='none';
+  progress(label()+(retry?' · 0 с':''),round/total);
+  note(retry?'Время вышло! Попробуй этот заказ ещё раз.':'');
+  const b=make(actions,'button','primary');
+  b.type='button';
+  b.textContent=retry?'Повторить заказ':'Начать';
+  b.onclick=()=>{
+   if(closed||!transition)return;
+   b.remove();
+   start();
+  };
+ }
+ function expire(){
+  transition=true;
+  clearTimeout(clock);
+  promptOrder(true);
+ }
+ function tick(){
+  if(closed||transition)return;
+  const ms=deadline-performance.now();
+  if(ms<=0){expire();return}
+  const seconds=Math.ceil(ms/1000);
+  progress(label()+' · '+seconds+' с',round/total);
+  clock=setTimeout(tick,Math.max(1,Math.ceil(ms-(seconds-1)*1000)));
+ }
  function display(kind){
   const {badge,value,quantity}=badges.get(kind),done=quantity-order.need[kind];
   value.textContent=done===quantity?'✓':done+' / '+quantity;
@@ -2295,15 +2324,18 @@ function sweets(ctx){
   badge.setAttribute('aria-label',animals[kind]+', собрано '+done+' из '+quantity);
  }
  function start(){
+  if(closed)return;
   order=createOrder(round);
   received.length=0;
+  pending=0;
   transition=false;
+  ticket.style.display='';
   fill.replaceChildren();
   board.inert=false;
-  stock(board,order.box,choose);
+  const current=order;
+  stock(board,order.box,(i,cell)=>{if(current===order)choose(i,cell)});
   name.textContent=order.buyer;
   quote.textContent=order.quote;
-  progress('Заказ '+(round+1)+' из '+total,round/total);
   list.replaceChildren();
   badges.clear();
   for(const [kind,quantity] of order.items){
@@ -2315,13 +2347,15 @@ function sweets(ctx){
    display(kind);
   }
   note('Собрано '+count());
+  deadline=performance.now()+duration;
+  tick();
  }
- function arrived(){
-  if(closed)return;
+ function arrived(current){
+  if(closed||current!==order)return;
   pending--;
   if(pending||remaining())return;
   note('Заказ собран!');
-  progress('Заказ '+(round+1)+' из '+total,(round+1)/total);
+  progress(label(),(round+1)/total);
   if(round===total-1){
    win({box:order.box.slice(),packed:received.slice()});
    return;
@@ -2330,6 +2364,7 @@ function sweets(ctx){
  }
  function choose(i,cell){
   if(closed||transition||!order.box[i])return;
+  if(performance.now()>=deadline){expire();return}
   const kind=take(order,i);
   if(!kind){
    note(badges.has(order.box[i])?'Таких уже достаточно!':'Этой конфеты в заказе нет.');
@@ -2345,16 +2380,23 @@ function sweets(ctx){
   cell.setAttribute('aria-label','Пусто');
   display(kind);
   note('Собрано '+count());
-  if(!remaining()){transition=true;board.inert=true}
+  // The last choice fixes the result, even if its flight ends after the deadline.
+  if(!remaining()){
+   transition=true;board.inert=true;clearTimeout(clock);
+   progress(label(),(round+1)/total);
+  }
   pending++;
-  fly(fill,i,kind,n,!reduced.matches).then(arrived);
+  const current=order;
+  fly(fill,i,kind,n,!reduced.matches).then(()=>arrived(current));
  }
  cleanup(()=>{
   closed=true;
   clearTimeout(timer);
+  clearTimeout(clock);
   shop.getAnimations?.({subtree:true}).forEach(a=>a.cancel());
  });
- start();
+ stock(board,createOrder(0).box);
+ promptOrder(false);
 }
 
 return {createOrder,take,displayCandy,showSweets,sweets};})();
@@ -4297,7 +4339,7 @@ const gridLabels={
  portrait:['Пятнашки','Расположи плитки от 1 до 15 по рядам. Нажимай на плитку рядом с пустой клеткой.'],
  vault:['Хранилище гоблинов','Открой все безопасные пластины на двери. Цифра показывает, сколько ловушек рядом, в том числе по диагонали.'],
  pipes:['Живой эликсир','Нажимай на трубки, чтобы поворачивать их. Проведи зелёный эликсир от капли слева до красного креста справа.'],
- sweets:['Собери заказ','Нажимай на нужные конфеты в коробке. Они сами полетят в кульки Орлы и Раймонда.']
+ sweets:['Собери заказ','На каждый из пяти заказов у тебя 10 секунд. Нажимай на нужные конфеты, и они полетят в кульки Орлы и Раймонда.']
 };
 const seq=n=>Array.from({length:n},(_,i)=>i);
 const rand=n=>Math.floor(Math.random()*n);
@@ -4572,9 +4614,9 @@ const {laundryScene}=mods["laundry.js"];
 const {paintPub}=mods["brooms.js"];
 const actionLabels={
  burrow:['Поймай нюхлера','Нажимай на нюхлера, как только он выглянет из укрытия. Собери 7 монет.'],
- snitch:['Поймай снитч','У тебя 30 секунд. Успей один раз нажать на снитч в полёте, пока он не скрылся за спинами ведьм.'],
+ snitch:['Поймай снитч','Поймай снитч 3 раза за 30 секунд. Нажимай на него в полёте, пока он не скрылся за спинами ведьм.'],
  laundry:['Летучая стирка','Поймай в корзинку 10 вещей. Двигай её мышью, пальцем или стрелками.'],
- tray:['Полный поднос','Удержи поднос 12 секунд. Чтобы выровнять его, нажимай на приподнятый край или на стрелку с той же стороны.'],
+ tray:['Полный поднос','Удержи поднос 12 секунд. Нажимай на приподнятый край или стрелку с той же стороны. К концу раунда поднос раскачивается сильнее.'],
  bubbles:['Лопни пузырь','Лопни 12 цветных пузырей, которые вылетают из латунного кольца. Чёрный пузырь с фитилём отнимает одно очко.'],
  radio:['Магическая волна','Поверни три ручки на приёмнике так, чтобы все три лампочки загорелись зелёным.'],
  changes:['Семь отличий','Сравни два рисунка хижины. Нажимай на отличия на любой странице альбома.']
@@ -4658,9 +4700,17 @@ function burrow(ctx){
 }
 function snitch(ctx){
  const f=arena(ctx,'snitch'),{note,progress,win}=ctx,slow=motion();
- let active=false,visible=true,behind=false;
+ const goal=3,duration=30;
+ let active=false,visible=true,behind=false,hits=0,clock=0,releaseAt=0;
  const b=button(f,'ac-snitch-ball','Поймать снитч',snitchArt,e=>{if(!e.detail)catchIt()});
  const body=b.firstElementChild;
+ const score=()=>progress('Поймано '+hits+' из '+goal+' · '+Math.max(0,Math.ceil(duration-clock))+' с',hits/goal);
+ function release(){
+  releaseAt=0;
+  b.classList.remove('sn-caught');
+  body.style.opacity='';
+  b.disabled=!active;
+ }
  function fly(t){
   const {x,y,scale,bank,rear,visible:canSee}=flightAt(t);
   if(behind!==rear){f.style.clipPath=rear?skyContour:'none';behind=rear}
@@ -4670,37 +4720,48 @@ function snitch(ctx){
   b.classList.toggle('sn-far',rear);
  }
  function catchIt(){
-  if(!active||!visible)return;
-  active=false;b.disabled=true;
+  if(!active||!visible||releaseAt)return;
+  hits++;
+  score();
   b.classList.add('sn-caught');
-  win();
+  if(slow)body.style.opacity='0';
+  if(hits===goal){
+   active=false;b.disabled=true;win();return;
+  }
+  // Finish the grab before resuming the flight. The round clock keeps running.
+  releaseAt=clock+.5;
+  note(hits===1?'Есть! Ещё две поимки.':'Поймай ещё раз!');
  }
  // Catch on contact. By pointer-up the ball may have travelled several widths.
  b.onpointerdown=e=>{
   if(!e.isPrimary||e.button!==0)return;
   e.preventDefault();catchIt();
  };
+ b.onkeydown=e=>{if(e.repeat&&(e.key==='Enter'||e.key===' '))e.preventDefault()};
  b.disabled=true;
  fly(0);
  function begin(){
-  active=true;b.disabled=false;
-  fly(0);
-  let last=30;
-  progress('Осталось 30 с',1);
+  active=true;hits=0;clock=0;
+  release();fly(0);score();
   note('Лови!');
   ticker(ctx,t=>{
    if(!active)return false;
-   const time=Math.max(0,Math.ceil(30-t));
-   if(time!==last){progress('Осталось '+time+' с',time/30);last=time}
-   if(time<=0){
-    active=false;b.disabled=true;fly(0);
+   const last=Math.floor(clock);
+   clock=t;
+   if(Math.floor(t)!==last)score();
+   if(t>=duration){
+    active=false;release();fly(0);
     note('Снитч ускользнул. Попробуй ещё раз.');
     start(ctx,begin,'Повторить');return false;
+   }
+   if(releaseAt){
+    if(t<releaseAt)return;
+    release();
    }
    fly(t*(slow ? .41 : 1.1));
   },.25);
  }
- progress('Время на поимку · 30 с',1);start(ctx,begin);
+ score();start(ctx,begin);
 }
 function controls(ctx,f,fn){
  const bind=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)&&!e.altKey&&!e.ctrlKey&&!e.metaKey){e.preventDefault();fn(e.key==='ArrowLeft'?-1:1)}};
@@ -4781,7 +4842,7 @@ function tray(ctx){
   guide.classList.toggle('steering',on);
  }
  function draw(){
-  cargo.style.transform='rotate('+(angle*.68).toFixed(3)+'deg)';
+  cargo.style.transform='rotate('+(angle*.94).toFixed(3)+'deg)';
   bead.style.left=(50+angle*47/limit)+'%';
   level.classList.toggle('danger',Math.abs(angle)>limit*.63);
  }
@@ -4802,7 +4863,9 @@ function tray(ctx){
     at+=h;
     const step=impulse*(1-Math.exp(-14*h));
     impulse-=step;
-    angle=clamp(angle+step+h*(.42*angle+sign*(6*Math.sin(2*at)+3*Math.cos(3*at)+1.5)),-limit,limit);
+    // Stronger sway as the mugs cross the room, with the same correction per tap.
+    const sway=(10+.46*at)*Math.sin(2*at)+5.5*Math.cos(3*at)+2;
+    angle=clamp(angle+step+h*(.62*angle+sign*sway),-limit,limit);
    }
    draw();
    if(Math.floor(t*10)!==last){
