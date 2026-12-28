@@ -2120,25 +2120,76 @@ return {vialsLabel,vials,showPerfume};})();
 mods["sweets.js"]=(()=>{
 const animals=['','Мышка','Лягушка','Заяц','Сова','Единорог'];
 const customers=[
- ['Первокурсница','«Дайте мне двух мышек и сову. Сова за ними присмотрит!»',[[1,2],[4,1]]],
- ['Почтальон','«Двух зайцев и двух лягушек. Только заверните покрепче, в прошлый раз ускакали!»',[[3,2],[2,2]]],
- ['Ловец','«Мне три мышки, сову и единорога. Это на счастье перед матчем!»',[[1,3],[4,1],[5,1]]],
- ['Зельеварка','«Три лягушки, двух сов и зайца. Даю слово, в котёл никто не попадёт!»',[[2,3],[4,2],[3,1]]],
- ['Кондитер','«Трёх единорогов, двух зайцев и двух мышек. На свадебном торте как раз хватит места!»',[[5,3],[3,2],[1,2]]]
+ ['Первокурсница','Можно мне {заказ}? Поделюсь с соседками!','Дайте мне {заказ}. Только в школе ни слова!'],
+ ['Почтальон','Заверните {заказ}. Мне ещё лететь до Лондона!','Мне {заказ}. Кулёк перевяжите бечёвкой!'],
+ ['Ловец','Мне {заказ}. Это на счастье перед матчем!','Дайте {заказ}. Пока капитан не видит!'],
+ ['Зельеварка','Мне {заказ}. Обещаю, в котёл никто не попадёт!','Отложите {заказ}. Заеду после полнолуния!'],
+ ['Кондитер','Дайте мне {заказ}. Украшу свадебный торт!','Заверните {заказ}. В пекарне сегодня праздник!']
 ];
 const total=customers.length;
+const singular=['','мышку','лягушку','зайца','сову','единорога'];
+const plural=['','мышек','лягушек','зайцев','сов','единорогов'];
+function describe(items){
+ const names=items.map(([kind,n])=>n===1?singular[kind]:(n===2?'двух ':'трёх ')+plural[kind]);
+ return names.slice(0,-1).join(', ')+' и '+names.at(-1);
+}
+function shuffle(values){
+ for(let i=values.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [values[i],values[j]]=[values[j],values[i]];
+ }
+ return values;
+}
 
-// Every box contains at least three of each kind. Shuffle only the positions.
-function createOrder(index){
- const [buyer,quote,items]=customers[index],need=Array(6).fill(0);
- for(const [kind,count] of items)need[kind]=count;
+// Each ticket is uniquely identified by its five quantities, independent of
+// the order of the icons. Keep two kinds in rounds 1–2 and three in 3–5.
+function menu(round){
+ const choices=[];
+ function add(key,left,kinds){
+  if(left<kinds||left>3*kinds||kinds>5-key.length)return;
+  if(key.length===5){choices.push(key);return}
+  for(let n=0;n<=Math.min(left,3);n++)add(key+n,left-n,kinds-(n?1:0));
+ }
+ add('',round+3,round<2?2:3);
+ return choices;
+}
+const menus=customers.map((_,round)=>menu(round));
+const memory=new Map();
+function drawTicket(round){
+ const key='ss-floo-sweets-v1-'+round,pool=menus[round];
+ let seen=memory.get(key);
+ if(!seen){
+  try{seen=JSON.parse(localStorage.getItem(key))}catch{}
+ }
+ if(!Array.isArray(seen))seen=[];
+ let options=pool.filter(ticket=>!seen.includes(ticket));
+ if(!options.length){
+  // On reshuffle, don't start the next cycle with the ticket just served.
+  options=pool.filter(ticket=>ticket!==seen.at(-1));
+  seen=[];
+ }
+ const ticket=options[Math.floor(Math.random()*options.length)];
+ seen.push(ticket);
+ try{localStorage.setItem(key,JSON.stringify(seen))}
+ catch{memory.set(key,seen)}
+ return ticket;
+}
+
+// Previewing the shop must not use up a ticket.
+function makeBox(){
  const box=Array.from({length:15},(_,i)=>1+i%5);
  box.push(1+Math.floor(Math.random()*5));
- for(let i=box.length-1;i>0;i--){
-  const j=Math.floor(Math.random()*(i+1));
-  [box[i],box[j]]=[box[j],box[i]];
- }
- return {buyer,quote,items,box,need};
+ return shuffle(box);
+}
+function createOrder(index,customer=customers[index]){
+ const [buyer,...lines]=customer;
+ const need=[0,...Array.from(drawTicket(index),Number)];
+ const items=[];
+ need.forEach((n,kind)=>{if(n)items.push([kind,n])});
+ shuffle(items);
+ const line=lines[Math.floor(Math.random()*lines.length)];
+ const quote='«'+line.replace('{заказ}',describe(items))+'»';
+ return {buyer,quote,items,box:makeBox(),need};
 }
 
 // Reserve both the slot and the requested quantity before starting the flight.
@@ -2263,7 +2314,7 @@ function showSweets(visual,saved){
  if(valid){
   stock(board,saved.box);
   saved.packed.forEach((v,i)=>packed(fill,v,i));
- }else stock(board,createOrder(0).box);
+ }else stock(board,makeBox());
  const grant=visual.parentElement.querySelector('.grant');
  const star=make(grant,'div','sw-trophy');
  star.setAttribute('role','img');star.setAttribute('aria-label','Все пять заказов собраны!');
@@ -2287,7 +2338,7 @@ function sweets(ctx){
  const received=[];
  const badges=new Map();
  const duration=10000;
- let order,round=0,pending=0,closed=false,transition=true,timer,deadline,clock;
+ let queue,order,round=0,pending=0,closed=false,transition=true,timer,deadline,clock;
  const label=()=>'Заказ '+(round+1)+' из '+total;
  const remaining=()=>order.need.reduce((s,n)=>s+n,0);
  const count=()=>received.length+' из '+(received.length+remaining());
@@ -2296,7 +2347,7 @@ function sweets(ctx){
   ticket.style.display='none';
   if(reset)reset.style.display='none';
   progress(label()+(retry?' · 0 с':''),round/total);
-  note(retry?'Время вышло!':'');
+  note(retry?'Время вышло! В новой попытке заказы изменятся.':'');
   const b=make(actions,'button','primary');
   b.type='button';
   b.textContent=retry?'Начать с первого заказа':'Начать';
@@ -2305,6 +2356,7 @@ function sweets(ctx){
    b.remove();
    if(reset)reset.style.display='';
    round=0;
+   queue=shuffle(customers.slice());
    start();
   };
  }
@@ -2329,7 +2381,7 @@ function sweets(ctx){
  }
  function start(){
   if(closed)return;
-  order=createOrder(round);
+  order=createOrder(round,queue[round]);
   received.length=0;
   pending=0;
   transition=false;
@@ -2399,7 +2451,7 @@ function sweets(ctx){
   clearTimeout(clock);
   shop.getAnimations?.({subtree:true}).forEach(a=>a.cancel());
  });
- stock(board,createOrder(0).box);
+ stock(board,makeBox());
  promptOrder(false);
 }
 
