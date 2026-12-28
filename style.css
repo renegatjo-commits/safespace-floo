@@ -2733,7 +2733,17 @@ button.elm-candle:focus-visible::before{outline:2px solid #ffe3a2;outline-offset
 .rd-press .rd-slot{
  font-size:min(5.65cqw,11.3cqh);line-height:1.03;min-width:36%;
  border-bottom:.21cqw dashed;color:#702314;margin:0;
+ display:flex;justify-content:center;letter-spacing:0;
 }
+.rd-press .rd-cell{min-width:1.04em}
+.rd-press .rd-fixed{
+ color:#174f3e;background:#528a6b22;border-radius:.12em .12em 0 0;
+ box-shadow:inset 0 -.075em #286650;
+}
+#play.press .actions{display:grid;grid-template-columns:1fr 1.24fr;align-items:stretch}
+#play.press .actions button{padding-inline:.34em;touch-action:manipulation}
+#play.press .actions .rd-hint{background:linear-gradient(#215649,#0b352c);border-color:#d6b376;color:#ffe4a8}
+#play.press .actions .primary{grid-column:1/-1}
 .rd-press .rd-end{font-size:min(4.1cqw,8.15cqh);line-height:1.07}
 .rd-press .rd-pool{
  --type-size:min(25cqh,calc(99cqw / var(--letters) - 1.25cqw));
