@@ -2275,6 +2275,7 @@ function sweets(ctx){
  const {field,actions,progress,note,cleanup,win}=ctx;
  const {shop,board,fill}=scene(field);
  const guide=actions.parentNode;
+ const reset=guide.querySelector('.reset-game');
  const tracker=guide.querySelector('.game-tracker');
  tracker.querySelector('span').setAttribute('aria-live','polite');
  guide.querySelector('.guide-label').textContent='Хогсмид';
@@ -2293,14 +2294,17 @@ function sweets(ctx){
  function promptOrder(retry){
   board.inert=true;
   ticket.style.display='none';
+  if(reset)reset.style.display='none';
   progress(label()+(retry?' · 0 с':''),round/total);
-  note(retry?'Время вышло! Попробуй этот заказ ещё раз.':'');
+  note(retry?'Время вышло!':'');
   const b=make(actions,'button','primary');
   b.type='button';
-  b.textContent=retry?'Повторить заказ':'Начать';
+  b.textContent=retry?'Начать с первого заказа':'Начать';
   b.onclick=()=>{
    if(closed||!transition)return;
    b.remove();
+   if(reset)reset.style.display='';
+   round=0;
    start();
   };
  }
@@ -4339,7 +4343,7 @@ const gridLabels={
  portrait:['Пятнашки','Расположи плитки от 1 до 15 по рядам. Нажимай на плитку рядом с пустой клеткой.'],
  vault:['Хранилище гоблинов','Открой все безопасные пластины на двери. Цифра показывает, сколько ловушек рядом, в том числе по диагонали.'],
  pipes:['Живой эликсир','Нажимай на трубки, чтобы поворачивать их. Проведи зелёный эликсир от капли слева до красного креста справа.'],
- sweets:['Собери заказ','На каждый из пяти заказов у тебя 10 секунд. Нажимай на нужные конфеты, и они полетят в кульки Орлы и Раймонда.']
+ sweets:['Собери заказ','Нажимай на нужные конфеты. Собери пять заказов подряд, по 10 секунд на каждый. Не успеешь — начнёшь с первого заказа.']
 };
 const seq=n=>Array.from({length:n},(_,i)=>i);
 const rand=n=>Math.floor(Math.random()*n);
