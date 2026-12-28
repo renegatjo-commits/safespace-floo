@@ -6385,16 +6385,64 @@ const layers=[
  ['Клубника',21,718,722,248,224,103],
  ['Черника',787,717,730,249,224,103]
 ];
-const orders=[
- ['Клубничная нежность','Кристофер просит самый маленький торт на двоих. Вирсавия записывает четыре слоя.'],
- ['Черничный бархат','«А с черникой можно?» Вирсавия переворачивает страницу блокнота.'],
- ['Сердце Хогсмида','«А если с обеими ягодами?» Вирсавия уже присматривает стремянку.']
+// S = sponge, C = cream, B = berries. The base is always sponge.
+// Each position has two flavours and is chosen independently, even on a repeat.
+const shapes=[
+ ['SCSB','SCBC','SBSC','SBCB'],
+ ['SCSCB','SCSBC','SCBSC','SCBSB','SBSCB','SBSBC','SBCSC','SBCSB'],
+ ['SCSBCB','SCBSCB','SCBSBC','SCBCSB','SBSCBC','SBCSCB','SBCSBC','SBCBSC']
 ];
-function recipes(){
- const a=Math.floor(Math.random()*2);
- const b=2+Math.floor(Math.random()*2);
- const c=4+Math.floor(Math.random()*2);
- return [[0,2,0,4],[1,3,5,1,2],[a,b,c,1-a,5-b,9-c]];
+const baseLayer={S:0,C:2,B:4};
+const menus=shapes.map(patterns=>patterns.flatMap(pattern=>
+ Array.from({length:2**pattern.length},(_,bits)=>
+  Array.from(pattern,(type,i)=>baseLayer[type]+((bits>>i)&1)).join('')
+ )
+));
+const specials=[
+ ['Первое свидание','Кристофер прячет букет под столом. Вирсавия делает вид, что не заметила.'],
+ ['Письмо с совой','«А к торту можно приложить записку?» — спрашивает Вирсавия.'],
+ ['Тайный поклонник','На салфетке две буквы и сердечко. Кристофер узнаёт почерк.'],
+ ['Чай на двоих','Вирсавия заказывает две чашки чая и почему-то одну вилку.'],
+ ['Снежный бал','За окном кружит снег. Кристофер приглашает Вирсавию на вальс.'],
+ ['Сладкое перемирие','«Мир?» — Кристофер подвигает к Вирсавии тарелку побольше.'],
+ ['Столик у окна','Вирсавия рисует на запотевшем стекле сердце. Кристофер дорисовывает стрелу.'],
+ ['Маленький секрет','«Если спросят, мы здесь только пили чай», — шепчет Кристофер.'],
+ ['Поцелуй под омелой','Вирсавия поднимает глаза. Кто-то снова заколдовал потолок!'],
+ ['Минута до полуночи','Мадам Паддифут уже гасит свечи. Кристофер успевает сделать заказ.'],
+ ['Приворотные чары','«Ни капли амортенции!» — смеётся Вирсавия, заглядывая в меню.'],
+ ['Второе желание','Кристофер задувает свечку. Вирсавия тут же зажигает её снова.']
+];
+const memory=new Map();
+function draw(key,pool,prefer){
+ const id='ss-floo-cafe-v1-'+key;
+ let seen=memory.get(id);
+ if(!seen){
+  try{seen=JSON.parse(localStorage.getItem(id))}catch{}
+ }
+ if(!Array.isArray(seen))seen=[];
+ const used=new Set(seen),last=seen.at(-1);
+ let options=pool.filter(x=>!used.has(x));
+ if(!options.length){
+  options=pool.filter(x=>x!==last);
+  seen=[];
+ }
+ if(prefer&&pool.includes(last)){
+  const varied=options.filter(x=>prefer(x,last));
+  if(varied.length)options=varied;
+ }
+ const value=options[Math.floor(Math.random()*options.length)];
+ seen.push(value);
+ try{localStorage.setItem(id,JSON.stringify(seen))}
+ catch{memory.set(id,seen)}
+ return value;
+}
+function nextOrder(round){
+ // Prefer changing both the structure and the ingredients, not just one flavour.
+ const code=draw(round,menus[round],(a,b)=>
+  a.slice(-1)!==b.slice(-1)&&[...a].some((n,i)=>(n>>1)!==(b[i]>>1))&&
+  [...a].sort().join('')!==[...b].sort().join(''));
+ const [title,story]=specials[draw('special',specials.map((_,i)=>i))];
+ return {recipe:Array.from(code,Number),title,story};
 }
 
 // All animation positions are in the original 1402 × 1122 photo, including after a resize.
@@ -6524,9 +6572,9 @@ function slip(recipe,chosen){
  }).join('');
 }
 function mountCafe(visual,host,win){
- const plate=scene(visual),book=recipes();
+ const plate=scene(visual);
  const dialog=visual.closest('dialog');
- let round=0,phase='sample',stack=[],pictures;
+ let round=0,phase='sample',stack=[],pictures,order=nextOrder(0);
  host.innerHTML='<section class="patisserie">'+
   '<div class="order-count"></div><h3 class="order-title"></h3><p class="tea-story"></p>'+
   '<ol class="tea-slip" aria-label="Слои снизу вверх"></ol>'+
@@ -6536,15 +6584,15 @@ function mountCafe(visual,host,win){
  const count=$('.order-count'),title=$('.order-title'),note=$('.order-note'),story=$('.tea-story'),list=$('.tea-slip');
  const remove=$('.remove-layer'),button=$('.bake');
  function render(add=false){
-  const recipe=book[round],n=recipe.length;
+  const {recipe}=order,n=recipe.length;
   const building=phase==='build',won=phase==='served',miss=phase==='miss';
   const full=stack.length===n,shown=building||won?stack:recipe;
-  count.textContent='Заказ '+(round+1)+' из '+book.length;
-  title.textContent=orders[round][0];
-  story.textContent=orders[round][1];
+  count.textContent='Заказ '+(round+1)+' из '+menus.length;
+  title.textContent=order.title;
+  story.textContent=order.story;
   list.innerHTML=slip(recipe,shown);
   note.textContent=won?'Заказ принят! Кристофер просит ещё кусочек.':
-   miss?'Слои перепутались. Посмотри на образец и попробуй ещё раз.':
+   miss?'Слои перепутались! Запомни новый торт снизу вверх.':
    building?full?'Торт собран. Можно подавать!':
     'Собрано '+stack.length+' из '+n+'. Нажимай на блюдца под тортом. Слои можно повторять.':
    'Запомни слои снизу вверх. Когда начнёшь сборку, образец исчезнет.';
@@ -6559,7 +6607,7 @@ function mountCafe(visual,host,win){
  }
  plate.choices.forEach((el,i)=>{
   el.onclick=event=>{
-   if(phase!=='build'||stack.length>=book[round].length)return;
+   if(phase!=='build'||stack.length>=order.recipe.length)return;
    stack.push(i);
    render(true);
    if(event.detail===0&&!button.disabled)button.focus({preventScroll:true});
@@ -6573,14 +6621,14 @@ function mountCafe(visual,host,win){
  button.onclick=event=>{
   if(button.disabled)return;
   if(phase==='served'){
-   round++;phase='sample';stack=[];render();dialog.scrollTop=0;return;
+   round++;order=nextOrder(round);phase='sample';stack=[];render();dialog.scrollTop=0;return;
   }
   if(phase==='build'){
    phase='serving';button.disabled=remove.disabled=true;
    plate.settle(()=>{
-    if(!book[round].every((n,i)=>stack[i]===n)){
-     phase='miss';render();dialog.scrollTop=0;
-    }else if(round===book.length-1){
+    if(!order.recipe.every((n,i)=>stack[i]===n)){
+     order=nextOrder(round);stack=[];phase='miss';render();dialog.scrollTop=0;
+    }else if(round===menus.length-1){
      win([...stack]);
     }else{
      phase='served';render();
