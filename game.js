@@ -5931,7 +5931,7 @@ const {drinks,glassArt,paintBar}=mods["cauldron.js"];
 const riddleLabels={
  barman:['За стойкой','Запомни порядок напитков слева направо. Прими заказ и выбери их на стойке в той же последовательности.'],
  files:['Срочная почта','Доставь 10 писем. Для каждого выбери одну из пяти табличек. Если самолётик вернулся и сгорел, отправь копию по другому адресу.'],
- press:['Срочно в печать','Собери пропущенное слово в каждом из 7 заголовков. На всю игру есть 3 подсказки. Каждая закрепляет одну букву.'],
+ press:['Срочно в печать','Собери пропущенное слово в каждом из 7 заголовков. На всю игру есть 3 подсказки. Каждая открывает и закрепляет случайную букву.'],
  letter:['Секретное письмо','Собери послание из девяти обрывков. Нажми на два фрагмента, чтобы поменять их местами.'],
  tiles:['Рунный пасьянс','Снимай пары одинаковых рун. Плитка свободна, если слева или справа от неё нет соседней плитки.']
 };
@@ -6050,10 +6050,11 @@ function press({field,actions,progress,note,win}){
   }
   draw();
  });
- const target=()=>used.findIndex((k,i)=>k===null||keys[k]!==answer[i]);
+ const unresolved=()=>range(answer.length).filter(i=>used[i]===null||keys[used[i]]!==answer[i]);
  const hint=btn(actions,'Открыть букву · 3',()=>{
-  const pos=target();
-  if(!hints||pos<0)return;
+  const choices=unresolved();
+  if(!hints||!choices.length)return;
+  const pos=pick(choices);
   // Each key is a physical tile. If all copies are taken, swap with a misplaced copy.
   const key=keys.findIndex((c,k)=>c===answer[pos]&&!used.includes(k));
   if(key>=0)used[pos]=key;
@@ -6067,7 +6068,7 @@ function press({field,actions,progress,note,win}){
  hint.title='Подсказки на все семь заголовков';
  const check=btn(actions,'В печать',()=>{
   if(used.includes(null)||n===headlines.length)return;
-  if(target()!==-1){
+  if(unresolved().length){
    used=used.map((k,i)=>fixed.has(i)?k:null);
    draw();note(fixed.size?'Опечатка! Закреплённые буквы остались на месте.':'Опечатка! Попробуй собрать слово ещё раз.');
    return;
@@ -6083,7 +6084,7 @@ function press({field,actions,progress,note,win}){
   [...pool.children].forEach((k,i)=>k.disabled=used.includes(i));
   erase.disabled=!used.some((k,i)=>k!==null&&!fixed.has(i));
   hint.textContent='Открыть букву · '+hints;
-  hint.disabled=hints===0||target()===-1;
+  hint.disabled=hints===0||!unresolved().length;
   check.disabled=used.includes(null);
  }
  function next(){
