@@ -953,8 +953,7 @@ const people = {
     ["Виктор Шерборн",88.3,27.7,9.1,14.4,87.4,61.7,15.8]
   ],
   2: [
-    ["Гаррик Олливандер",36.9,20,12,14.5,33.3,79.1,20.7],
-    ["Сьюзан Тэйт",79.1,39.1,13.3,13.5,80.5,78.4,19.1]
+    ["Гаррик Олливандер",36.9,20,12,14.5,33.3,79.1,20.7]
   ],
   3: [
     ["Грэм Пэджетт",25.4,15.2,10.3,15.6,18.9,44.8,14.9],
@@ -978,15 +977,13 @@ const people = {
   ],
   7: [
     ["Янус Тики",19.4,17.9,6.8,11.3,8.8,49.4,8.5],
-    ["Рабастан Лестрейндж",32.9,11.9,7.2,11.3,25.2,35.6,6.2],
     ["Эммелина Вэнс",49.7,16.9,7.5,12.1,46.5,29.6,13.1],
     ["Гелберт Сплин",66.8,14,6.9,10.8,66.8,29.4,7.5],
     ["Эддион Эббот",81.7,16,7.7,11.9,90.6,46.2,9.8]
   ],
   8: [
     ["Ксенофилиус Лавгуд",24.3,18.3,8,11.5,18.3,54,14.3],
-    ["Эмма Сквиггл",46.2,22.3,10.2,13.3,47.1,54,15.1],
-    ["Диор Дюсали",67.5,16.3,7.8,12.5,78,54,16.8]
+    ["Эмма Сквиггл",46.2,22.3,10.2,13.3,47.1,54,15.1]
   ],
   9: [
     ["Поппи Помфри",17.8,14.8,8,11.9,11.2,81.5,11.5],
@@ -1246,12 +1243,15 @@ const surfaces={
  snitch:[27,0,0,100,100],
  radio:[30,22.4,55.38,54.95,35.13,93,59.45]
 };
+function sceneImage(n){
+ return 'art/scene-'+n+'.webp'+([2,7,8].includes(n)?'?v=cast2':'');
+}
 function setScene(el,id){
  const box=surfaces[id];
  el.toggleAttribute('data-scene',!!box);
  if(!box){el.style.removeProperty('--scene');return}
  const [n,x,y,w,h,zx=73,zy=91.25]=box;
- el.style.setProperty('--scene','url("art/scene-'+n+'.webp")');
+ el.style.setProperty('--scene','url("'+sceneImage(n)+'")');
  for(const [key,value] of Object.entries({x,y,w,h,zx,zy}))el.style.setProperty('--prop-'+key,value+'%');
 }
 function mountZoom(visual,id){
@@ -1285,7 +1285,7 @@ function finishScene(visual,id){
  return true;
 }
 
-return {surfaces,setScene,mountZoom,finishScene};})();
+return {surfaces,sceneImage,setScene,mountZoom,finishScene};})();
 mods["owl-letters.js"]=(()=>{
 // A row holds the topic page, post number, verified author profile ID, recipient and a short excerpt.
 // Only braces mark the movable words. Preserve the wording of each letter.
@@ -6770,7 +6770,7 @@ return {mountCafe,displayCake,showCakeGift};})();
 mods["album.js"]=(()=>{
 const {people}=mods["people.js"];
 const {labelPortraits}=mods["portraits.js"];
-const {setScene, surfaces}=mods["scenes.js"];
+const {setScene, surfaces, sceneImage}=mods["scenes.js"];
 const {mountArcade}=mods["arcade.js"];
 const {showDiary}=mods["diary.js"];
 const {showRace}=mods["mulciber.js"];
@@ -6824,7 +6824,7 @@ const originals={
   1:'cauldron',5:'sugar-shop',11:'shack-group',13:'laundry',14:'rose-hut',
   17:'three-broomsticks',19:'classroom',24:'apothecary',29:'tearoom'
 };
-const artFor=n=>'art/'+(originals[n]?originals[n]+'.webp':'scene-'+n+'.webp');
+const artFor=n=>originals[n]?'art/'+originals[n]+'.webp':sceneImage(n);
 const icon=id=>'<svg aria-hidden="true" class="icon"><use href="#'+id+'"/></svg>';
 const photoIcon='<svg class="icon" aria-hidden="true" viewBox="0 0 32 32"><rect x="3" y="6" width="26" height="20" rx="1"/><circle cx="10" cy="12" r="2"/><path d="M3 23l8-6 4 3 6-7 8 8M6 3h20"/></svg>';
 const arrow='<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17M14 5l7 7-7 7"/></svg>';
