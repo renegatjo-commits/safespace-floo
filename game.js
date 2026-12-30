@@ -1087,6 +1087,7 @@ const people = {
   ],
   30: [
     ["Эвелин Хоук",31.14,20.54,10.57,13.93,27.86,50,18.57],
+    ["Кадван Воган",48.9,12.7,7.55,11.6,48.8,34.5,6.2],
     ["Шеймус Макмиллан",67.05,15.2,11.3,15.25,72.14,50,23.71]
   ],
   31: [
@@ -1244,9 +1245,10 @@ const surfaces={
  snitch:[27,0,0,100,100],
  radio:[30,22.4,55.38,54.95,35.13,93,59.45]
 };
+const sceneVersions={2:'cast2',7:'cast2',8:'lockhart2',30:'cadfan'};
 function sceneImage(n){
- const version = n===8 ? '?v=lockhart2' : [2,7].includes(n) ? '?v=cast2' : '';
- return 'art/scene-'+n+'.webp'+version;
+ const version=sceneVersions[n];
+ return 'art/scene-'+n+'.webp'+(version?'?v='+version:'');
 }
 function setScene(el,id){
  const box=surfaces[id];
