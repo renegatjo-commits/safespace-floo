@@ -698,7 +698,7 @@ function showMedal(i,saved){
 }
 function showShelf(world,saved){
  world.innerHTML='<nav class="gallery-bar rw-nav"><a class="atlas-link" href="#britain">‹ Карта Британии</a><a class="atlas-link" href="#atlas">Атлас каминов</a><a class="atlas-link" href="#scenes">Галерея</a></nav>'+
- '<section class="rw-shelf"><header class="rw-head"><div class="rw-kicker">Каминная сеть &nbsp; ✦ &nbsp; Safe Space</div><h1>На каминной полке</h1><p>Загляни в любой камин, пройди игру и выполни одно из двух поручений. Скопируй BB-код, добавь подтверждение и ссылки на три поста. Размести отчёт на форуме.</p></header>'+
+ '<section class="rw-shelf"><header class="rw-head"><div class="rw-kicker">Каминная сеть &nbsp; ✦ &nbsp; Safe Space</div><h1>На каминной полке</h1><p>Загляни в любой камин, пройди игру и выполни одно из двух поручений. Скопируй BB-код, добавь подтверждение и ссылки на два поста. Размести отчёт на форуме.</p></header>'+
  '<div class="rw-progress"></div><div class="rw-medals"></div>'+
  '<div class="rw-tools"><h2>Подарки и награды</h2><label class="filter"><select aria-label="Регион"><option value="">Вся Британия</option>'+Object.entries(areas).map(([k,a])=>'<option value="'+k+'">'+a.title+'</option>').join('')+'</select></label>'+
  '<label class="filter"><select aria-label="Статус"><option value="">Все камины</option><option value="done">Игра пройдена</option><option value="open">Игра не пройдена</option></select></label></div>'+
@@ -7413,7 +7413,7 @@ function showPrize(id){
   const prize=prizeBB();
   copy.disabled=preview.disabled=prize===null;
   if(prize===null){out.value='';return}
-  out.value='[b]3 поста:[/b]\n1. \n2. \n3. \n\n[b]'+q.name+'[/b]'+(mini?'\n'+titles[id]+' — игра пройдена.':'')+
+  out.value='[b]2 поста:[/b]\n1. \n2. \n\n[b]'+q.name+'[/b]'+(mini?'\n'+titles[id]+' — игра пройдена.':'')+
    '\n[b]Поручение № '+(taskIndex+1)+'[/b] '+taskBB(id,taskIndex)+'\n'+prize;
  }
  mountTasks(target.querySelector('.errands'),id,taskIndex,i=>{
