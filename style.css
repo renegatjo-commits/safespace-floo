@@ -646,9 +646,9 @@ body[data-view="map"]:not(.expanded) #shell{max-width:calc(1.52 * var(--room) + 
 /* wands.css */
 /* Wand workshop. The illuminated tip is aligned to the square painting. */
 #play.ollivander{--gr:1.86;max-width:1500px}
-.ollivander .visual{container-type:inline-size;width:53.76%;background:#191411 url(art/scene-2.webp?v=cast2) center top/100% auto no-repeat;overflow:hidden}
+.ollivander .visual{container-type:inline-size;width:53.76%;background:#191411 url(art/scene-2.webp?v=hughes) center top/100% auto no-repeat;overflow:hidden}
 .ollivander .visual::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 3cqw #1c110b88}
-.ollivander .visual::before{content:"";position:absolute;left:78.79%;top:20.73cqw;width:27cqw;aspect-ratio:1;translate:-50% -50%;pointer-events:none;opacity:0;background:radial-gradient(circle,#fff 0 1%,var(--tone) 4%,color-mix(in srgb,var(--tone) 72%,transparent) 10%,transparent 66%);mix-blend-mode:screen;filter:drop-shadow(0 0 9px var(--tone));transition:opacity .14s ease-out}
+.ollivander .visual::before{content:"";position:absolute;left:68.34%;top:18.38cqw;width:27cqw;aspect-ratio:1;translate:-50% -50%;pointer-events:none;opacity:0;background:radial-gradient(circle,#fff 0 1%,var(--tone) 4%,color-mix(in srgb,var(--tone) 72%,transparent) 10%,transparent 66%);mix-blend-mode:screen;filter:drop-shadow(0 0 9px var(--tone));transition:opacity .14s ease-out}
 .ollivander .visual.casting::before{opacity:1}
 .ollivander .game-board{
  width:46.24%;isolation:isolate;container-type:size;color:#fff0cd;

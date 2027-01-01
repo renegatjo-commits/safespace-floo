@@ -953,7 +953,8 @@ const people = {
     ["Виктор Шерборн",88.3,27.7,9.1,14.4,87.4,61.7,15.8]
   ],
   2: [
-    ["Гаррик Олливандер",36.9,20,12,14.5,33.3,79.1,20.7]
+    ["Гаррик Олливандер",36.9,20,12,14.5,33.3,79.1,20.7],
+    ["Джон Говард Хьюз",84.8,24.3,9.1,11.9,83.5,78.1,16.5]
   ],
   3: [
     ["Грэм Пэджетт",25.4,15.2,10.3,15.6,18.9,44.8,14.9],
@@ -978,8 +979,8 @@ const people = {
   7: [
     ["Янус Тики",19.4,17.9,6.8,11.3,8.8,49.4,8.5],
     ["Эммелина Вэнс",49.7,16.9,7.5,12.1,46.5,29.6,13.1],
-    ["Гелберт Сплин",66.8,14,6.9,10.8,66.8,29.4,7.5],
-    ["Эддион Эббот",81.7,16,7.7,11.9,90.6,46.2,9.8]
+    ["Гелберт Сплин",66.8,14,6.9,10.8,68.6,34.9,12.7],
+    ["Дамокл Белби",84.3,16.3,8.35,12.1,92,49,9.3]
   ],
   8: [
     ["Ксенофилиус Лавгуд",24.3,18.3,8,11.5,18.3,54,14.3],
@@ -1086,6 +1087,7 @@ const people = {
     ["Кристофер Торн",77.86,17.14,11.57,15.36,81.43,61.96,18.57]
   ],
   30: [
+    ["Эддион Эббот",13.1,15.2,7.1,11.5,6.7,38.2,7.8],
     ["Эвелин Хоук",31.14,20.54,10.57,13.93,27.86,50,18.57],
     ["Кадван Воган",48.9,12.7,7.55,11.6,48.8,34.5,6.2],
     ["Шеймус Макмиллан",67.05,15.2,11.3,15.25,72.14,50,23.71]
@@ -1245,7 +1247,7 @@ const surfaces={
  snitch:[27,0,0,100,100],
  radio:[30,22.4,55.38,54.95,35.13,93,59.45]
 };
-const sceneVersions={2:'cast2',7:'cast2',8:'lockhart2',30:'cadfan'};
+const sceneVersions={2:'hughes',7:'belby-4cb1f94240bf',8:'lockhart2',30:'abbott'};
 function sceneImage(n){
  const version=sceneVersions[n];
  return 'art/scene-'+n+'.webp'+(version?'?v='+version:'');
@@ -6904,7 +6906,7 @@ function showAlbum(world){
   const cards=[...world.querySelectorAll('.al-card')];
   let visible=[],current;
   const rows=network.map((pt,i)=>{
-    const text=[number(pt.n),pt.name,areas[pt.region].title,...company[pt.n],pt.n===31?'элм елм':''].map(normalize).join(' ');
+    const text=[number(pt.n),pt.name,areas[pt.region].title,...company[pt.n],pt.n===31?'элм елм':pt.n===30?'эддион абботт эддион эбботт':''].map(normalize).join(' ');
     const thumb=cards[i].querySelector('.al-photo img');
     labelPortraits(thumb.parentElement,pt.n);
     const decorate=()=>{if(thumb.isConnected)prop(thumb.parentElement,pt.game)};
