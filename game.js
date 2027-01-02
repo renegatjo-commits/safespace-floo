@@ -1021,6 +1021,7 @@ const people = {
     ["Тильда Фоули",85.1,18.8,8.7,11.6,83.4,45,10.9]
   ],
   15: [
+    ["Натаниэль Нотт",15,32,6.2,9,11.5,98,11.5],
     ["Дементор",50.4,15.2,9.1,13.6,50,28.2,24]
   ],
   16: [
@@ -1248,7 +1249,7 @@ const surfaces={
  snitch:[27,0,0,100,100],
  radio:[30,22.4,55.38,54.95,35.13,93,59.45]
 };
-const sceneVersions={2:'hughes',7:'belby-4cb1f94240bf',8:'lockhart2',12:'blackwood-3e38080c',30:'abbott'};
+const sceneVersions={2:'hughes',7:'belby-4cb1f94240bf',8:'lockhart2',12:'blackwood-3e38080c',15:'nott-1501',30:'abbott'};
 function sceneImage(n){
  const version=sceneVersions[n];
  return 'art/scene-'+n+'.webp'+(version?'?v='+version:'');
